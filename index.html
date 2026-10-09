@@ -33,41 +33,6 @@
             flex-direction: column;
         }
 
-        /* --- Original Nav Buttons --- */
-        #nav {
-            padding: 8px 15px;
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-            align-items: center;
-            background-color: #fff;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            border-bottom: 1px solid #eee;
-        }
-
-        #aliyah-title {
-            font-size: 19px;
-            font-weight: bold;
-            color: #333;
-        }
-
-        #parsha-progress {
-            min-height: 1.3em;
-            font-family: sans-serif;
-            font-size: 12px;
-            color: #666;
-            text-align: center;
-        }
-
-        .header-settings {
-            justify-self: start;
-        }
-
-        #navigation-arrows {
-            justify-self: end;
-        }
-
         button {
             -webkit-appearance: none;
             appearance: none;
@@ -114,20 +79,61 @@
             fill: #555;
         }
 
-        .settings-control {
-            position: relative;
-            display: flex;
+        /* --- Header --- */
+        #app-header {
+            padding: 8px 15px;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            align-items: center;
+            background-color: #fff;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid #eee;
         }
 
-        #settings-button {
-            width: 36px;
-            height: 32px;
-            padding: 5px;
+        .header-title {
+            text-align: center;
+        }
+
+        #aliyah-title {
+            font-size: 19px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        #parsha-progress {
+            min-height: 1.3em;
+            font-family: sans-serif;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .header-icon-button {
+            width: 40px;
+            height: 34px;
+            padding: 0;
         }
 
         #settings-button .icon {
             width: 18px;
             height: 18px;
+        }
+
+        #navigation-arrows {
+            justify-self: end;
+            display: flex;
+            gap: 6px;
+        }
+
+        html[dir="ltr"] #navigation-arrows .icon {
+            transform: scaleX(-1);
+        }
+
+        .settings-control {
+            position: relative;
+            justify-self: start;
+            display: flex;
         }
 
         #settings-menu {
@@ -190,10 +196,6 @@
         .settings-lang-buttons button[aria-pressed="true"] {
             background: #e4eef0;
             border-color: #77aab5;
-        }
-
-        html[dir="ltr"] #navigation-arrows .icon {
-            transform: scaleX(-1);
         }
 
         .settings-font-buttons button,
@@ -542,61 +544,59 @@
 <body>
 
     <div id="app-container">
-        <div id="nav">
-            <div class="header-settings">
-                <div class="settings-control">
-                    <button id="settings-button" type="button" aria-expanded="false" aria-controls="settings-menu" aria-label="הגדרות" data-i18n-label="settings" onclick="toggleSettingsMenu(event)">
-                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.1 7.1 0 0 0-1.62-.94L14.4 2.81a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41L9.24 5.35c-.59.24-1.13.56-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.72 8.87a.49.49 0 0 0 .12.61l2.03 1.58c-.05.31-.08.64-.08.94s.03.63.08.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.31.59.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54a7.1 7.1 0 0 0 1.62-.94l2.39.96c.22.09.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.02-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5Z" />
-                        </svg>
-                    </button>
-                    <div id="settings-menu" hidden>
-                        <div class="settings-row">
-                            <span data-i18n="fontSize">גודל טקסט</span>
-                            <div class="settings-font-buttons">
-                                <button type="button" aria-label="הקטן טקסט" data-i18n-label="fontDown" onclick="adjustFont(-2)">A−</button>
-                                <button type="button" aria-label="הגדל טקסט" data-i18n-label="fontUp" onclick="adjustFont(2)">A+</button>
-                            </div>
+        <header id="app-header">
+            <div class="settings-control">
+                <button id="settings-button" class="header-icon-button" type="button" aria-expanded="false" aria-controls="settings-menu" aria-label="הגדרות" data-i18n-label="settings" onclick="toggleSettingsMenu(event)">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.1 7.1 0 0 0-1.62-.94L14.4 2.81a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41L9.24 5.35c-.59.24-1.13.56-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.72 8.87a.49.49 0 0 0 .12.61l2.03 1.58c-.05.31-.08.64-.08.94s.03.63.08.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.31.59.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54a7.1 7.1 0 0 0 1.62-.94l2.39.96c.22.09.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.02-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5Z" />
+                    </svg>
+                </button>
+                <div id="settings-menu" hidden>
+                    <div class="settings-row">
+                        <span data-i18n="fontSize">גודל טקסט</span>
+                        <div class="settings-font-buttons">
+                            <button type="button" aria-label="הקטן טקסט" data-i18n-label="fontDown" onclick="adjustFont(-2)">A−</button>
+                            <button type="button" aria-label="הגדל טקסט" data-i18n-label="fontUp" onclick="adjustFont(2)">A+</button>
                         </div>
-                        <div class="settings-row">
-                            <span data-i18n="language">שפת ממשק</span>
-                            <div class="settings-lang-buttons">
-                                <button type="button" lang="he" data-lang="he" aria-pressed="true" onclick="setUiLanguage('he', event)">עב</button>
-                                <button type="button" lang="en" data-lang="en" aria-pressed="false" onclick="setUiLanguage('en', event)">EN</button>
-                            </div>
-                        </div>
-                        <button id="gemara-toggle" class="settings-toggle" type="button" aria-pressed="false" onclick="toggleGemara(event)">
-                            <span data-i18n="gemara">מקורות בבבלי</span><span id="gemara-check" class="settings-check" hidden>✓</span>
-                        </button>
-                        <button id="rashi-toggle" class="settings-toggle" type="button" aria-pressed="false" onclick="toggleDisplayOption('rashiEnabled', event)">
-                            <span data-i18n="rashi">רש״י</span><span class="settings-check" hidden>✓</span>
-                        </button>
-                        <button id="single-mikra-toggle" class="settings-toggle" type="button" aria-pressed="false" onclick="toggleDisplayOption('singleMikra', event)">
-                            <span data-i18n="singleMikra">מקרא פעם אחת</span><span class="settings-check" hidden>✓</span>
-                        </button>
-                        <button id="update-app-button" type="button" data-i18n="update" onclick="updateApp(event)">עדכן גרסה</button>
                     </div>
+                    <div class="settings-row">
+                        <span data-i18n="language">שפת ממשק</span>
+                        <div class="settings-lang-buttons">
+                            <button type="button" lang="he" data-lang="he" aria-pressed="true" onclick="setUiLanguage('he', event)">עב</button>
+                            <button type="button" lang="en" data-lang="en" aria-pressed="false" onclick="setUiLanguage('en', event)">EN</button>
+                        </div>
+                    </div>
+                    <button id="gemara-toggle" class="settings-toggle" type="button" aria-pressed="false" onclick="toggleGemara(event)">
+                        <span data-i18n="gemara">מקורות בבבלי</span><span id="gemara-check" class="settings-check" hidden>✓</span>
+                    </button>
+                    <button id="rashi-toggle" class="settings-toggle" type="button" aria-pressed="false" onclick="toggleDisplayOption('rashiEnabled', event)">
+                        <span data-i18n="rashi">רש״י</span><span class="settings-check" hidden>✓</span>
+                    </button>
+                    <button id="single-mikra-toggle" class="settings-toggle" type="button" aria-pressed="false" onclick="toggleDisplayOption('singleMikra', event)">
+                        <span data-i18n="singleMikra">מקרא פעם אחת</span><span class="settings-check" hidden>✓</span>
+                    </button>
+                    <button id="update-app-button" type="button" data-i18n="update" onclick="updateApp(event)">עדכן גרסה</button>
                 </div>
             </div>
 
-            <div>
+            <div class="header-title">
                 <div id="aliyah-title"></div>
                 <div id="parsha-progress" aria-live="polite"></div>
             </div>
 
-            <div id="navigation-arrows">
-                <button id="btn-prev" onclick="changeAliyah(-1, event)">
-                    <svg class="icon" viewBox="0 0 24 24">
+            <nav id="navigation-arrows">
+                <button id="btn-prev" class="header-icon-button" type="button" aria-label="העלייה הקודמת" data-i18n-label="prevAliyah" onclick="changeAliyah(-1, event)">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z" />
                     </svg>
                 </button>
-                <button id="btn-next" onclick="changeAliyah(1, event)">
-                    <svg class="icon" viewBox="0 0 24 24">
+                <button id="btn-next" class="header-icon-button" type="button" aria-label="העלייה הבאה" data-i18n-label="nextAliyah" onclick="changeAliyah(1, event)">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
                     </svg>
                 </button>
-            </div>
-        </div>
+            </nav>
+        </header>
 
         <div id="main-div" lang="he" dir="rtl">
             <div id="verses-container"></div>
@@ -623,7 +623,7 @@
         const UI_LANG_KEY = 'shnayim_ui_lang_v1';
         const UI_STRINGS = {
             he: {
-                settings: 'הגדרות', fontSize: 'גודל טקסט', fontDown: 'הקטן טקסט', fontUp: 'הגדל טקסט',
+                settings: 'הגדרות', prevAliyah: 'העלייה הקודמת', nextAliyah: 'העלייה הבאה', fontSize: 'גודל טקסט', fontDown: 'הקטן טקסט', fontUp: 'הגדל טקסט',
                 language: 'שפת ממשק', gemara: 'מקורות בבבלי', rashi: 'רש״י', singleMikra: 'מקרא פעם אחת',
                 update: 'עדכן גרסה', updating: 'מעדכן...', updateFailed: 'העדכון נכשל',
                 resizePanel: 'שנה את גובה החלונית', gemaraPanelTitle: 'מקורות בתלמוד הבבלי', close: 'סגור',
@@ -638,7 +638,7 @@
                 gemaraPanelVerse: label => `מקורות בבבלי — ${label}`
             },
             en: {
-                settings: 'Settings', fontSize: 'Text size', fontDown: 'Decrease text size', fontUp: 'Increase text size',
+                settings: 'Settings', prevAliyah: 'Previous aliyah', nextAliyah: 'Next aliyah', fontSize: 'Text size', fontDown: 'Decrease text size', fontUp: 'Increase text size',
                 language: 'Language', gemara: 'Talmud sources', rashi: 'Rashi', singleMikra: 'Mikra once',
                 update: 'Update app', updating: 'Updating...', updateFailed: 'Update failed',
                 resizePanel: 'Resize panel', gemaraPanelTitle: 'Babylonian Talmud sources', close: 'Close',
