@@ -1,4 +1,4 @@
-const CACHE_NAME_STATIC = 'shnayim-static-v14';
+const CACHE_NAME_STATIC = 'shnayim-static-v16';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
