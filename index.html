@@ -540,7 +540,8 @@
             clearAll: () => {
                 textMemoryCache.clear();
                 Object.keys(localStorage).forEach(k => {
-                    if (k.startsWith(CACHE_PREFIX)) localStorage.removeItem(k);
+                    // Also sweep orphaned legacy Gemara-cache keys from the pre-inline implementation.
+                    if (k.startsWith(CACHE_PREFIX) || k.startsWith('shnayim_gemara_cache_')) localStorage.removeItem(k);
                 });
             }
         };
@@ -577,7 +578,7 @@
                 weeklyBoundaryVersion: WEEKLY_BOUNDARY_VERSION,
                 expiration: state.expiration || getNextSaturday()
             };
-            localStorage.setItem(STATE_KEY, JSON.stringify(data));
+            try { localStorage.setItem(STATE_KEY, JSON.stringify(data)); } catch (e) { }
         }
 
         // The service worker serves a cached app, so fetch the latest version explicitly.
@@ -679,7 +680,7 @@
 
             document.addEventListener('copy', (e) => {
                 const selection = window.getSelection();
-                if (!selection || selection.isCollapsed || !selection.toString().includes('\u05C8')) return;
+                if (!selection || selection.isCollapsed || !e.clipboardData || !selection.toString().includes('\u05C8')) return;
                 e.preventDefault();
                 e.clipboardData.setData('text/plain', stripShevaNaForCopy(selection.toString()));
             });

@@ -18,6 +18,9 @@ licensed under [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/);
 the dataset in `data/marks-v1/` is distributed under the same license.
 Changes made for this app: only the mark positions listed in the data files
 were computed; the displayed text itself comes from Sefaria (see above).
+The SDS implementation used to generate the data is GPL-3.0 (imported from
+the pinned MAM-basics checkout by `tools/build-marks.mjs` only; no SDS code
+is shipped in the app).
 
 ## Font
 
@@ -29,6 +32,7 @@ Denckla. The derivative only expands the mudgash glyphs U+05C8/U+05C9; see
 `fonts/MODIFICATION.txt` and the build script `tools/build-bold-mudgash.py`.
 It is licensed under GPL-2.0 with the font-embedding exception; see
 `fonts/FONT-NOTICE.txt` and `fonts/GPL-2.0.txt`. Corresponding sources are
-referenced in `fonts/SOURCE.txt`.
+referenced in `fonts/SOURCE.txt` (upstream:
+https://bdenckla.github.io/MAM-basics/font-sources/taamey-d-1.2/Taamey_D-1.2-sources.zip).
 
 The app uses this font for Mikra with pronunciation marks both on and off.

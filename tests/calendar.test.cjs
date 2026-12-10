@@ -149,6 +149,9 @@ test('a failed gemara links request degrades to rows without gm', async () => {
     const [rows] = await context.fetchAliyot(['Deuteronomy 33:28'], 'low');
     assert.equal(requests.length, 3);
     assert.equal(rows[0].gm, undefined);
+    // Without `gm` the cache gate rejects the rows while Gemara is on, so the
+    // next load refetches instead of serving a link-less aliyah all week.
+    assert.equal(vm.runInContext("PersistentCache.get('Deuteronomy 33:28')", context), null);
 });
 
 test('normal weeks, Saturday transition, and year rollover', async () => {
