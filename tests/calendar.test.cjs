@@ -120,6 +120,37 @@ test('consecutive aliyot are fetched as one range and cached separately', async 
     assert.equal(vm.runInContext("state.verseCounts['Deuteronomy 33:28-33:29']", context), 2);
 });
 
+test('gemara links are fetched with the aliyah and cached on rows', async () => {
+    const text = t => ({ indexTitle: 'Deuteronomy', sections: ['33', '28'], versions: [{ language: 'he', isPrimary: true, text: t }] });
+    const links = [{
+        category: 'Talmud', index_title: 'Babylonian Talmud',
+        sourceRef: 'Berakhot 2a:1', sourceHeRef: 'ברכות ב:א',
+        anchorRef: 'Deuteronomy 33:28', anchorRefExpanded: ['Deuteronomy 33:28']
+    }, {
+        category: 'Talmud', index_title: 'Jerusalem Talmud',
+        sourceRef: 'Berakhot 1a:1', sourceHeRef: 'ברכות א:א',
+        anchorRefExpanded: ['Deuteronomy 33:28']
+    }];
+    const { context, requests } = harness([text([['a', 'b']]), text([['ta', 'tb']]), links]);
+    vm.runInContext('state.expiration = Date.now() + 86400000; state.gemaraEnabled = true;', context);
+    const [rows] = await context.fetchAliyot(['Deuteronomy 33:28-33:29'], 'low');
+    assert.equal(requests.length, 3);
+    assert.match(requests[2], /\/links\/Deuteronomy%2033%3A28-33%3A29\?category=Talmud/);
+    const plain = v => JSON.parse(JSON.stringify(v));
+    assert.deepEqual(plain(rows.map(r => [r.n, r.gm])), [[28, [{ ref: 'Berakhot 2a', heRef: 'ברכות ב' }]], [29, []]]);
+    // Rows carry gm, so the persistent cache accepts them with Gemara on.
+    assert.equal(vm.runInContext("PersistentCache.get('Deuteronomy 33:28-33:29').length", context), 2);
+});
+
+test('a failed gemara links request degrades to rows without gm', async () => {
+    const text = t => ({ indexTitle: 'Deuteronomy', sections: ['33', '28'], versions: [{ language: 'he', isPrimary: true, text: t }] });
+    const { context, requests } = harness([text([['a']]), text([['ta']]), { http: { ok: false, status: 503 } }]);
+    vm.runInContext('state.expiration = Date.now() + 86400000; state.gemaraEnabled = true;', context);
+    const [rows] = await context.fetchAliyot(['Deuteronomy 33:28'], 'low');
+    assert.equal(requests.length, 3);
+    assert.equal(rows[0].gm, undefined);
+});
+
 test('normal weeks, Saturday transition, and year rollover', async () => {
     for (const [input, responses, query, expiry] of [
         [date(2026, 3, 8), ['ויקהל-פקודי'], '2026&month=03&day=08', date(2026, 3, 14)],

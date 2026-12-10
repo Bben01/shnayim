@@ -1,9 +1,15 @@
-const CACHE_NAME_STATIC = 'shnayim-static-v16';
+const CACHE_NAME_STATIC = 'shnayim-static-v22';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
     './manifest.json',
-    './icon.png'
+    './icon.png',
+    './fonts/TaameyD-Shnayim.woff2',
+    './data/marks-v1/genesis.json',
+    './data/marks-v1/exodus.json',
+    './data/marks-v1/leviticus.json',
+    './data/marks-v1/numbers.json',
+    './data/marks-v1/deuteronomy.json'
 ];
 
 self.addEventListener('install', (event) => {
