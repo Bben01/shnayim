@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """Build fonts/TaameyD-Shnayim.woff2 from fonts/Taamey_D.woff2 (Taamey D 1.2).
 
-Modification: the mudgash glyphs are made bolder.
+Modification: the mudgash glyphs and qamats qatan are made bolder.
 - U+05C8 shevana is a composite of two `shevana.rectangle` bars; that leaf
   glyph (used nowhere else) is expanded by DX/DY units on every side, and
   the two components are pitched DY-inward-outward (PITCH) so the inter-bar
   gap stays readable at small sizes.
 - U+05C9 dageshxazaq (a single rectangle, shared by the precomposed
   *.xazaq glyphs) is expanded by the same DX/DY.
+- U+05C7 qamatsqatan (the kamatz pronounced "o") is scaled about its
+  bbox center (QAMATS_SX x QAMATS_SY) so it is visibly bolder/larger than
+  regular qamats U+05B8, which is untouched.
 Centers, advances and all GPOS anchors are untouched, so mark attachment
-to base letters is unchanged; only stroke weight grows.
+to base letters is unchanged; only stroke weight (and, for qamatsqatan,
+overall mark size) grows.
 
 Requires: pip install fonttools==4.69.1 brotli==1.2.1
 Usage:    python3 tools/build-bold-mudgash.py [src.woff2] [out.woff2]
@@ -26,17 +30,21 @@ import sys
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
+from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 DX = 38   # horizontal expansion per side (font units, UPM 2048)
 DY = 20   # vertical expansion per side
 PITCH = 15  # extra separation between the shevana bars
+QAMATS_SX = 1.28  # qamatsqatan horizontal scale about its bbox center
+QAMATS_SY = 1.12  # qamatsqatan vertical scale about its bbox center
 STOCK_SHA256 = "34e415bd2a28d4d0d407aa2138a43a1a87d9519a6df39933ec05976051032b2c"
 NEW_FAMILY = "Taamey D Shnayim"
 NEW_PS_NAME = "TaameyD-Shnayim"
 MOD_NOTICE = (
     " Modified for Shnayim Mikra (2026): mudgash glyphs U+05C8/U+05C9 "
-    f"expanded by {DX}/{DY} units with {PITCH}-unit bar pitch; see "
+    f"expanded by {DX}/{DY} units with {PITCH}-unit bar pitch, and "
+    f"U+05C7 qamatsqatan scaled {QAMATS_SX}x{QAMATS_SY}; see "
     "tools/build-bold-mudgash.py."
 )
 
@@ -65,6 +73,34 @@ def expand_glyph(name, glyph, glyf, dx, dy):
         for point in contour[1:]:
             pen.lineTo(point)
         pen.closePath()
+    new_glyph = pen.glyph()
+    glyf[name] = new_glyph
+    new_glyph.recalcBounds(glyf)
+    return new_glyph
+
+
+def scale_glyph(name, glyph, glyf, font, sx, sy):
+    """Scale all outline points about the glyph bbox center by (sx, sy).
+
+    Goes through a RecordingPen so curve segment types (on/off-curve
+    points of the kamatz stem hook) are preserved exactly.
+    """
+    cx = (glyph.xMin + glyph.xMax) / 2
+    cy = (glyph.yMin + glyph.yMax) / 2
+
+    def xform(arg):
+        if isinstance(arg, tuple) and len(arg) == 2 and all(isinstance(v, (int, float)) for v in arg):
+            return (round(cx + (arg[0] - cx) * sx), round(cy + (arg[1] - cy) * sy))
+        if isinstance(arg, tuple):
+            return tuple(xform(a) for a in arg)
+        return arg
+
+    recorded = RecordingPen()
+    font.getGlyphSet()[name].draw(recorded)
+    scaled = RecordingPen()
+    scaled.value = [(op, tuple(xform(a) for a in args)) for op, args in recorded.value]
+    pen = TTGlyphPen(None)
+    scaled.replay(pen)
     new_glyph = pen.glyph()
     glyf[name] = new_glyph
     new_glyph.recalcBounds(glyf)
@@ -102,13 +138,14 @@ def main():
     font.flavor = "woff2"
     cmap = font.getBestCmap()
     glyf = font["glyf"]
-    assert cmap[0x05C8] == "shevana" and cmap[0x05C9] == "dageshxazaq"
+    assert cmap[0x05C8] == "shevana" and cmap[0x05C9] == "dageshxazaq" and cmap[0x05C7] == "qamatsqatan"
     shevana = glyf["shevana"]
     assert shevana.isComposite() and len(shevana.components) == 2
     assert all(c.glyphName == "shevana.rectangle" for c in shevana.components)
 
     leaf = expand_glyph("shevana.rectangle", glyf["shevana.rectangle"], glyf, DX, DY)
     block = expand_glyph("dageshxazaq", glyf["dageshxazaq"], glyf, DX, DY)
+    qatan = scale_glyph("qamatsqatan", glyf["qamatsqatan"], glyf, font, QAMATS_SX, QAMATS_SY)
 
     # Pitch the two shevana bars apart by PITCH each (components are ordered
     # lower bar first, upper bar second in the stock font).
@@ -117,7 +154,8 @@ def main():
     shevana.recalcBounds(glyf)
 
     hmtx = font["hmtx"]
-    for name, glyph in [("shevana.rectangle", leaf), ("shevana", shevana), ("dageshxazaq", block)]:
+    for name, glyph in [("shevana.rectangle", leaf), ("shevana", shevana),
+                        ("dageshxazaq", block), ("qamatsqatan", qatan)]:
         advance, _lsb = hmtx[name]
         hmtx[name] = (advance, glyph.xMin)
         print(f"{name}: bbox ({glyph.xMin},{glyph.yMin},{glyph.xMax},{glyph.yMax})")

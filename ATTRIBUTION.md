@@ -28,7 +28,8 @@ is shipped in the app).
 `fonts/Taamey_D.woff2`, SHA-256
 `34e415bd2a28d4d0d407aa2138a43a1a87d9519a6df39933ec05976051032b2c`), itself
 derived from Taamey Frank CLM by Yoram Gnat, with marking logic by Ben
-Denckla. The derivative only expands the mudgash glyphs U+05C8/U+05C9; see
+Denckla. The derivative only expands the mudgash glyphs U+05C8/U+05C9 and
+scales up qamats qatan U+05C7 (the kamatz pronounced "o"); see
 `fonts/MODIFICATION.txt` and the build script `tools/build-bold-mudgash.py`.
 It is licensed under GPL-2.0 with the font-embedding exception; see
 `fonts/FONT-NOTICE.txt` and `fonts/GPL-2.0.txt`. Corresponding sources are
