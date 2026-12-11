@@ -36,8 +36,8 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 DX = 38   # horizontal expansion per side (font units, UPM 2048)
 DY = 20   # vertical expansion per side
 PITCH = 15  # extra separation between the shevana bars
-QAMATS_SX = 1.28  # qamatsqatan horizontal scale about its bbox center
-QAMATS_SY = 1.12  # qamatsqatan vertical scale about its bbox center
+QAMATS_SX = 2.00  # qamatsqatan horizontal scale about its bbox center
+QAMATS_SY = 1.50  # qamatsqatan vertical scale about its bbox center
 STOCK_SHA256 = "34e415bd2a28d4d0d407aa2138a43a1a87d9519a6df39933ec05976051032b2c"
 NEW_FAMILY = "Taamey D Shnayim"
 NEW_PS_NAME = "TaameyD-Shnayim"
