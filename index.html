@@ -520,25 +520,21 @@
             return nextSaturday.getTime();
         }
 
-        const textMemoryCache = new Map();
+        // Deliberately no in-memory copy: if localStorage rejects a write
+        // (quota/private mode), the next get() misses and the aliyah refetches.
         const PersistentCache = {
             get: (key) => {
                 if (Date.now() > (state.expiration || 0)) return null;
-                let data = textMemoryCache.get(key);
-                if (!data) {
-                    try { data = JSON.parse(localStorage.getItem(TEXT_CACHE_PREFIX + key)); } catch (e) { }
-                    if (data) textMemoryCache.set(key, data);
-                }
+                let data = null;
+                try { data = JSON.parse(localStorage.getItem(TEXT_CACHE_PREFIX + key)); } catch (e) { }
                 // Rows fetched while Rashi was off lack `ra`; likewise `gm` for Gemara.
                 return data && (!state.rashiEnabled || data[0]?.ra) &&
                     (!state.gemaraEnabled || data[0]?.gm) ? data : null;
             },
             set: (key, data) => {
-                textMemoryCache.set(key, data);
                 try { localStorage.setItem(TEXT_CACHE_PREFIX + key, JSON.stringify(data)); } catch (e) { }
             },
             clearAll: () => {
-                textMemoryCache.clear();
                 Object.keys(localStorage).forEach(k => {
                     // Also sweep orphaned legacy Gemara-cache keys from the pre-inline implementation.
                     if (k.startsWith(CACHE_PREFIX) || k.startsWith('shnayim_gemara_cache_')) localStorage.removeItem(k);

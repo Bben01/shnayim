@@ -185,6 +185,16 @@ test('search is bounded; HTTP failures and invalid responses are not skipped', a
     }
 });
 
+test('a cache write rejected by storage quota degrades to a refetch', () => {
+    const { context, localStorage } = harness();
+    vm.runInContext('state.expiration = Date.now() + 86400000;', context);
+    localStorage.setItem = () => { throw new Error('quota exceeded'); };
+    // With no in-memory copy, a failed write must not throw here and must
+    // miss on the next get() so the caller fetches the aliyah again.
+    vm.runInContext("PersistentCache.set('Deuteronomy 33:28', [{ n: 28 }])", context);
+    assert.equal(vm.runInContext("PersistentCache.get('Deuteronomy 33:28')", context), null);
+});
+
 test('cache migration and expiration preserve only current preparation', () => {
     for (const [version, offset, valid] of [[4, 86400000, false], [5, 86400000, true], [5, -1, false]]) {
         const { context, localStorage } = harness();
