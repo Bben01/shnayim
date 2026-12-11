@@ -2,8 +2,8 @@ Modification of Taamey D 1.2 for Shnayim Mikra (2026)
 ======================================================
 
 Derivative font: TaameyD-Shnayim.woff2 ("Taamey D Shnayim")
-  size:      22,688 bytes
-  SHA-256:   0a46f396f9de06b9e33863a488aa7dc3f3e06c362c3e665b6d8ecb67bdf0332f
+  size:      22,712 bytes
+  SHA-256:   c4979d06542288d6ba476d23e1c0efdba68fe0ebe47f48e84ece0200ce714d68
 
 Input (unmodified, kept in this directory): Taamey_D.woff2
   size:      22,484 bytes
@@ -23,9 +23,9 @@ Changes from the unmodified font (and nothing else):
     *.xazaq glyphs): expanded by 38/20 on every side;
     bbox grows from 192x242 to 268x282.
   - U+05C7 qamatsqatan (the kamatz pronounced "o"): scaled about its
-    bbox center by 2.00 horizontally and 1.50 vertically, so it is
+    bbox center by 1.75 horizontally and 1.75 vertically, so it is
     unmistakably bolder/larger than regular qamats U+05B8 (unchanged);
-    bbox grows from 296x456 to 592x684.
+    bbox grows from 296x456 to 518x798.
   - hmtx left side bearings of the three affected glyphs follow the new
     xMin; advances are unchanged.
   - Family renamed to "Taamey D Shnayim" (upstream name is reserved);

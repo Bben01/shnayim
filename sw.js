@@ -1,5 +1,5 @@
 // Bump CACHE_NAME_STATIC whenever a precached asset changes; activate deletes every other cache.
-const CACHE_NAME_STATIC = 'shnayim-static-v24';
+const CACHE_NAME_STATIC = 'shnayim-static-v25';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',

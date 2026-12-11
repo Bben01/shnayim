@@ -198,7 +198,7 @@ test('pronunciation assets are available on a fresh service-worker install offli
 
 test('service worker is cache-first, fills misses, and bypasses the Sefaria API', async () => {
     const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-    assert.match(sw, /shnayim-static-v24/);
+    assert.match(sw, /shnayim-static-v25/);
     const handlers = {};
     const cached = { tag: 'cached' };
     const network = { ok: true, tag: 'network', clone() { return network; } };
