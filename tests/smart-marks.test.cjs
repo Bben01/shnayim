@@ -195,3 +195,38 @@ test('pronunciation assets are available on a fresh service-worker install offli
         assert.ok(seen.has(`./${asset}`), asset);
     }
 });
+
+test('service worker is cache-first, fills misses, and bypasses the Sefaria API', async () => {
+    const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+    assert.match(sw, /shnayim-static-v23/);
+    const handlers = {};
+    const cached = { tag: 'cached' };
+    const network = { ok: true, tag: 'network', clone() { return network; } };
+    let fetchCount = 0;
+    const puts = [];
+    vm.runInNewContext(sw, {
+        self: { addEventListener(type, cb) { handlers[type] = cb; }, skipWaiting() {}, clients: { claim() {} } },
+        caches: {
+            async open() { return { addAll() {}, put(req, res) { puts.push([req, res]); } }; },
+            async match(req) { return req.url.endsWith('/index.html') ? cached : undefined; }
+        },
+        fetch: async () => { fetchCount++; return network; },
+        Request: class { constructor(url) { this.url = url; } },
+        URL
+    });
+    const call = req => {
+        let response;
+        handlers.fetch({ request: req, respondWith(p) { response = p; } });
+        return response;
+    };
+    // Cache hit: served without touching the network.
+    assert.equal(await call({ url: 'https://example.test/index.html' }), cached);
+    assert.equal(fetchCount, 0);
+    // Cache miss: fetched once and stored for next time.
+    assert.equal(await call({ url: 'https://example.test/fonts/TaameyD-Shnayim.woff2' }), network);
+    assert.equal(fetchCount, 1);
+    assert.deepEqual(puts.map(([, res]) => res), [network]);
+    // API calls are left to the network/client cache entirely.
+    assert.equal(call({ url: 'https://www.sefaria.org/api/texts/Genesis%201:1' }), undefined);
+    assert.equal(fetchCount, 1);
+});

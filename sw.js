@@ -1,4 +1,5 @@
-const CACHE_NAME_STATIC = 'shnayim-static-v22';
+// Bump CACHE_NAME_STATIC whenever a precached asset changes; activate deletes every other cache.
+const CACHE_NAME_STATIC = 'shnayim-static-v23';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
@@ -60,16 +61,19 @@ self.addEventListener('fetch', (event) => {
         return; // Network only
     }
 
+    // Cache-first: no background revalidation. Updates arrive via a new
+    // CACHE_NAME_STATIC (service-worker replacement) or the explicit
+    // refresh-assets message from the update button.
     event.respondWith(
         caches.match(event.request).then((cachedResponse) => {
-            const fetchPromise = fetch(event.request).then((networkResponse) => {
+            if (cachedResponse) return cachedResponse;
+            return fetch(event.request).then((networkResponse) => {
                 if (networkResponse.ok) {
                     const copy = networkResponse.clone();
                     caches.open(CACHE_NAME_STATIC).then((cache) => cache.put(event.request, copy));
                 }
                 return networkResponse;
-            }).catch((err) => cachedResponse || Promise.reject(err));
-            return cachedResponse || fetchPromise;
+            });
         })
     );
 });
