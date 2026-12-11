@@ -447,7 +447,6 @@
                 progress: pct => `Left in parasha: ~${pct}%`
             }
         };
-        const STORAGE_KEY = 'shnayim_bookmark_v2';
         const STATE_KEY = 'shnayim_state_v1';
         const CACHE_PREFIX = 'shnayim_cache_';
         // v4 rows are pre-cleaned, carry end-of-verse petuhah/setumah flags (mid-verse ones inline), ta'am tachton and optional Rashi (`ra`) / Gemara links (`gm`).
@@ -493,7 +492,6 @@
             aliyotRefs: [],
             currentAliyahIndex: 0,
             fontSize: 24,
-            bookmarkId: localStorage.getItem(STORAGE_KEY),
             bookmarkPosition: null,
             bookmarkAutoFocus: false,
             gemaraEnabled: localStorage.getItem(DISPLAY_OPTIONS.gemaraEnabled.key) === 'true',
@@ -549,8 +547,8 @@
                     const data = JSON.parse(storedState);
                     if (data.weeklyBoundaryVersion !== WEEKLY_BOUNDARY_VERSION || Date.now() >= data.expiration) {
                         localStorage.removeItem(STATE_KEY);
-                        localStorage.removeItem(STORAGE_KEY);
-                        state.bookmarkId = null;
+                        state.bookmarkPosition = null;
+                        state.bookmarkAutoFocus = false;
                         PersistentCache.clearAll();
                         return null;
                     }
@@ -639,7 +637,7 @@
                 state.bookmarkAutoFocus = savedData.bookmarkAutoFocus ??
                     (savedData.currentAliyahIndex === savedData.bookmarkPosition?.aliyahIndex);
                 state.verseCounts = savedData.verseCounts || {};
-                if (state.bookmarkAutoFocus && state.bookmarkId && Number.isInteger(state.bookmarkPosition?.aliyahIndex) &&
+                if (state.bookmarkAutoFocus && Number.isInteger(state.bookmarkPosition?.aliyahIndex) &&
                     state.bookmarkPosition.aliyahIndex >= 0 && state.bookmarkPosition.aliyahIndex < state.aliyotRefs.length) {
                     state.currentAliyahIndex = state.bookmarkPosition.aliyahIndex;
                 }
@@ -652,23 +650,17 @@
 
             document.getElementById('verses-container').addEventListener('click', (e) => {
                 if (e.target.classList.contains('possuk-number')) {
-                    const id = e.target.getAttribute('data-id');
-                    if (state.bookmarkId === id) {
-                        state.bookmarkId = null;
-                        state.bookmarkPosition = null;
-                        state.bookmarkAutoFocus = false;
-                        localStorage.removeItem(STORAGE_KEY);
-                    } else {
-                        state.bookmarkId = id;
-                        state.bookmarkPosition = {
-                            aliyahIndex: Number(e.target.dataset.aliyahIndex),
-                            verseIndex: Number(e.target.dataset.verseIndex)
-                        };
-                        state.bookmarkAutoFocus = true;
-                        state.readingPosition = state.bookmarkPosition;
-                        localStorage.setItem(STORAGE_KEY, id);
-                    }
-                    renderBookmarkStyles();
+                    const position = {
+                        aliyahIndex: Number(e.target.dataset.aliyahIndex),
+                        verseIndex: Number(e.target.dataset.verseIndex)
+                    };
+                    const isBookmark = state.bookmarkPosition?.aliyahIndex === position.aliyahIndex &&
+                        state.bookmarkPosition?.verseIndex === position.verseIndex;
+                    state.bookmarkPosition = isBookmark ? null : position;
+                    state.bookmarkAutoFocus = !isBookmark;
+                    if (!isBookmark) state.readingPosition = position;
+                    e.currentTarget.querySelector('.bookmark-active')?.classList.remove('bookmark-active');
+                    if (!isBookmark) e.target.classList.add('bookmark-active');
                     saveState();
                     updateProgressEstimate();
                 }
@@ -690,13 +682,6 @@
                 if (!document.hidden) prefetchRemainingAliyot();
             });
         });
-
-        function renderBookmarkStyles() {
-            const container = document.getElementById('verses-container');
-            container.querySelectorAll('.possuk-number').forEach(btn => {
-                btn.classList.toggle('bookmark-active', btn.getAttribute('data-id') === state.bookmarkId);
-            });
-        }
 
         function getLocalDateStr(d) {
             const pad = (n) => String(n).padStart(2, '0');
@@ -768,8 +753,6 @@
                 state.bookmarkPosition = null;
                 state.bookmarkAutoFocus = false;
                 state.readingPosition = null;
-                state.bookmarkId = null;
-                localStorage.removeItem(STORAGE_KEY);
                 saveState();
                 loadAliyah(0);
             } catch (err) { console.error(err); }
@@ -1043,7 +1026,7 @@
         function renderAliyah(data, anchorVerseIndex, marks) {
             const container = document.getElementById('verses-container');
             state.readingPosition = null;
-            if (state.bookmarkAutoFocus && state.bookmarkId && state.bookmarkPosition?.aliyahIndex === state.currentAliyahIndex) {
+            if (state.bookmarkAutoFocus && state.bookmarkPosition?.aliyahIndex === state.currentAliyahIndex) {
                 state.readingPosition = state.bookmarkPosition;
             }
             let htmlChunks = [];
@@ -1053,12 +1036,12 @@
                 if (row.newP) {
                     htmlChunks.push(`<div class="perekTitle">פרק ${getHNum(row.p)}</div>`);
                 }
-                const id = `${state.parshaTitle}-${row.p}-${row.n}`;
-                const bCls = state.bookmarkId === id ? 'bookmark-active' : '';
+                const bCls = state.bookmarkPosition?.aliyahIndex === aliyahIndex &&
+                    state.bookmarkPosition?.verseIndex === i ? 'bookmark-active' : '';
                 const verseKey = `${row.p}:${row.n}`;
                 const displayH = marks ? applySmartMarks(row.h, marks.sheva?.[verseKey], marks.kamatzDemote?.[verseKey]) : row.h;
                 htmlChunks.push(`<span class="verse-sequence">` +
-                    `<span class="possuk-number ${bCls}" data-id="${id}" data-aliyah-index="${aliyahIndex}" data-verse-index="${i}">${getHNum(row.n)}</span>` +
+                    `<span class="possuk-number ${bCls}" data-aliyah-index="${aliyahIndex}" data-verse-index="${i}">${getHNum(row.n)}</span>` +
                     `<span class="hebrew-text">${displayH}</span> ` +
                     (state.singleMikra ? '' : `<span class="hebrew-text">${displayH}</span> `) +
                     `<span class="targum-text">${row.o}</span>` +

@@ -199,10 +199,14 @@ test('cache migration and expiration preserve only current preparation', () => {
     for (const [version, offset, valid] of [[4, 86400000, false], [5, 86400000, true], [5, -1, false]]) {
         const { context, localStorage } = harness();
         localStorage.setItem('shnayim_state_v1', JSON.stringify({
-            weeklyBoundaryVersion: version, expiration: Date.now() + offset, parshaTitle: 'האזינו'
+            weeklyBoundaryVersion: version, expiration: Date.now() + offset, parshaTitle: 'האזינו',
+            bookmarkPosition: { aliyahIndex: 1, verseIndex: 2 }
         }));
-        localStorage.setItem('shnayim_bookmark_v2', 'bookmark');
-        assert.equal(context.checkExpiration()?.parshaTitle ?? null, valid ? 'האזינו' : null);
-        assert.equal(localStorage.getItem('shnayim_bookmark_v2'), valid ? 'bookmark' : null);
+        const saved = context.checkExpiration();
+        assert.equal(saved?.parshaTitle ?? null, valid ? 'האזינו' : null);
+        // The bookmark now lives only inside the persisted state: a valid
+        // week keeps its position, an expired/migrated state drops it with the rest.
+        assert.equal(saved?.bookmarkPosition?.verseIndex ?? null, valid ? 2 : null);
+        assert.equal(localStorage.getItem('shnayim_state_v1') !== null, valid);
     }
 });
