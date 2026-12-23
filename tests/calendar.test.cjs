@@ -210,3 +210,42 @@ test('cache migration and expiration preserve only current preparation', () => {
         assert.equal(localStorage.getItem('shnayim_state_v1') !== null, valid);
     }
 });
+
+test('a failed Rashi request still shows the aliyah and is retried next time', async () => {
+    const text = t => ({ indexTitle: 'Deuteronomy', sections: ['33', '28'], versions: [{ language: 'he', isPrimary: true, text: t }] });
+    const { context } = harness([text([['a']]), text([['ta']]), { http: { ok: false, status: 503 } }]);
+    vm.runInContext('state.expiration = Date.now() + 86400000; state.rashiEnabled = true;', context);
+    const [rows] = await context.fetchAliyot(['Deuteronomy 33:28'], 'low');
+    assert.equal(rows[0].h, 'a');
+    assert.equal(vm.runInContext("PersistentCache.get('Deuteronomy 33:28')", context), null);
+    assert.equal(vm.runInContext("PersistentCache.get('Deuteronomy 33:28', true).length", context), 1);
+});
+
+test('an aliyah that cannot be loaded falls back to saved text, then to an error', async () => {
+    const { context } = harness();
+    vm.runInContext(script.match(/async function loadAliyah[\s\S]*?\n        }\n/)[0], context);
+    vm.runInContext(`
+        shown = [];
+        updateUI = recordVerseCount = () => {};
+        console = { error() {} };
+        fetchAliyahData = async () => { throw new Error('offline'); };
+        renderAliyah = data => shown.push(data[0].h);
+        showLoadError = () => shown.push('error');
+        state.smartMarks = false;
+        state.rashiEnabled = true;
+        state.expiration = Date.now() + 86400000;
+        state.aliyotRefs = ['Genesis 1:1', 'Genesis 1:2'];
+        PersistentCache.set('Genesis 1:1', [{ h: 'saved without Rashi' }]);
+    `, context);
+    await context.loadAliyah(0);
+    await context.loadAliyah(1);
+    assert.deepEqual([...context.shown], ['saved without Rashi', 'error']);
+});
+
+test('text size survives the weekly reset, including from the old saved state', () => {
+    const { context, localStorage } = harness();
+    localStorage.setItem('shnayim_state_v1', JSON.stringify({ weeklyBoundaryVersion: 5, expiration: Date.now() - 1, fontSize: 30 }));
+    assert.equal(context.checkExpiration(), null);
+    assert.equal(vm.runInContext('state.fontSize', context), 30);
+    assert.equal(localStorage.getItem('shnayim_font_size_v1'), '30');
+});

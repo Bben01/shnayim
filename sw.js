@@ -1,5 +1,5 @@
-// Bump CACHE_NAME_STATIC whenever a precached asset changes; activate deletes every other cache.
-const CACHE_NAME_STATIC = 'shnayim-static-v25';
+// Bump the version whenever a precached asset changes; activate deletes this app's older caches.
+const CACHE_NAME_STATIC = 'shnayim-static-v26';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
@@ -22,16 +22,14 @@ self.addEventListener('install', (event) => {
     );
 });
 
-// Re-downloads the app shell, bypassing the HTTP cache; resolves true if the page was refreshed.
+// Re-downloads the app shell, bypassing the HTTP cache; resolves true on success.
+// Nothing is replaced unless everything downloaded, so versions are never mixed.
 async function refreshAssets() {
+    const responses = await Promise.all(ASSETS_TO_CACHE.map((url) => fetch(url, { cache: 'reload' })));
+    if (!responses.every((response) => response.ok)) return false;
     const cache = await caches.open(CACHE_NAME_STATIC);
-    const results = await Promise.all(ASSETS_TO_CACHE.map(async (url) => {
-        const response = await fetch(url, { cache: 'reload' });
-        if (!response.ok) return false;
-        await cache.put(url, response);
-        return url === './index.html';
-    }));
-    return results.some(Boolean);
+    await Promise.all(ASSETS_TO_CACHE.map((url, i) => cache.put(url, responses[i])));
+    return true;
 }
 
 self.addEventListener('message', (event) => {
@@ -46,7 +44,8 @@ self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keyList) => {
             return Promise.all(keyList.map((key) => {
-                if (key !== CACHE_NAME_STATIC) {
+                // Other apps on the same github.io origin share this cache storage.
+                if (key.startsWith('shnayim-static-') && key !== CACHE_NAME_STATIC) {
                     return caches.delete(key);
                 }
             }));

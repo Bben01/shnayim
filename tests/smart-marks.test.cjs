@@ -112,9 +112,12 @@ test('integration: marks apply over processData output with parsha marker spans'
     assert.equal((out.match(/\u05C8/g) || []).length, 2, out);
 });
 
-test('copy normalization strips sheva-na but keeps qamats qatan', () => {
+test('sheva-na is shown as sheva + lower dot, and copying restores the plain text', () => {
     const ctx = harness();
-    assert.equal(ctx.stripShevaNaForCopy('\u05D1\u05C8 \u05DB\u05C7\u05DC'), '\u05D1\u05B0 \u05DB\u05C7\u05DC');
+    const plain = '\u05D1\u05B0 \u05D5\u05B0\u05BD\u05D0 \u05DB\u05C7\u05DC';
+    const shown = ctx.encodeShevaNa('\u05D1\u05C8 \u05D5\u05C8\u05BD\u05D0 \u05DB\u05C7\u05DC');
+    assert.equal(shown, '\u05D1\u05B0\u05C5 \u05D5\u05B0\u05C5\u034F\u05BD\u05D0 \u05DB\u05C7\u05DC');
+    assert.equal(ctx.stripShevaNaForCopy(shown), plain);
 });
 
 test('loadBookMarks retries on failure and caches a successful response', async () => {
@@ -198,7 +201,7 @@ test('pronunciation assets are available on a fresh service-worker install offli
 
 test('service worker is cache-first, fills misses, and bypasses the Sefaria API', async () => {
     const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-    assert.match(sw, /shnayim-static-v25/);
+    assert.match(sw, /shnayim-static-v26/);
     const handlers = {};
     const cached = { tag: 'cached' };
     const network = { ok: true, tag: 'network', clone() { return network; } };
@@ -229,4 +232,41 @@ test('service worker is cache-first, fills misses, and bypasses the Sefaria API'
     // API calls are left to the network/client cache entirely.
     assert.equal(call({ url: 'https://www.sefaria.org/api/texts/Genesis%201:1' }), undefined);
     assert.equal(fetchCount, 1);
+});
+
+test('activating a new version leaves caches of other apps on the origin alone', async () => {
+    const handlers = {};
+    const deleted = [];
+    vm.runInNewContext(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), {
+        self: { addEventListener(type, cb) { handlers[type] = cb; }, clients: { claim() {} } },
+        caches: {
+            async keys() { return ['shnayim-static-v3', 'shnayim-static-v26', 'other-app-v1']; },
+            async delete(key) { deleted.push(key); }
+        }
+    });
+    const pending = [];
+    handlers.activate({ waitUntil(promise) { pending.push(promise); } });
+    await Promise.all(pending);
+    assert.deepEqual(deleted, ['shnayim-static-v3']);
+});
+
+test('a manual refresh replaces nothing unless every asset downloads', async () => {
+    for (const broken of ['./data/marks-v1/exodus.json', null]) {
+        const handlers = {};
+        const puts = [];
+        vm.runInNewContext(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), {
+            self: { addEventListener(type, cb) { handlers[type] = cb; } },
+            caches: { async open() { return { async put(url) { puts.push(url); } }; } },
+            fetch: async url => ({ ok: url !== broken })
+        });
+        let done, reply;
+        handlers.message({
+            data: { type: 'refresh-assets' }, waitUntil(promise) { done = promise; },
+            ports: [{ postMessage(message) { reply = message; } }]
+        });
+        await done;
+        assert.equal(reply.refreshed, !broken);
+        assert.equal(puts.includes('./index.html'), !broken);
+        if (broken) assert.deepEqual(puts, []);
+    }
 });

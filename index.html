@@ -10,14 +10,13 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Shnayim">
     <link rel="apple-touch-icon" href="icon.png">
-    <link rel="preconnect" href="https://www.sefaria.org">
-    <link rel="dns-prefetch" href="https://www.sefaria.org">
+    <link rel="preconnect" href="https://www.sefaria.org" crossorigin>
     <link rel="preload" href="fonts/TaameyD-Shnayim.woff2" as="font" type="font/woff2" crossorigin>
     <style>
         @font-face {
             font-family: "Taamey D Shnayim";
             src: url("fonts/TaameyD-Shnayim.woff2") format("woff2");
-            font-display: swap;
+            font-display: block;
         }
 
         html,
@@ -228,17 +227,15 @@
         }
 
         #verses-container {
-            line-height: 1.45;
             overflow-wrap: break-word;
         }
 
         .perekTitle {
             font-weight: bold;
             font-size: 0.8em;
-            line-height: 1.35;
             text-align: center;
             color: #888;
-            margin: 0.9em 0 0.6em;
+            margin: 25px 0 15px 0;
             display: block;
             width: 100%;
         }
@@ -250,11 +247,16 @@
         .hebrew-text {
             font-family: "Taamey D Shnayim", "SBL Hebrew", "Ezra SIL", "Times New Roman", serif;
             color: #000;
+            margin: 0 2px;
+            /* Taamey D sits differently on the baseline than the font around it, which
+               would stretch every line; the container's line height sets the spacing. */
+            line-height: 1;
         }
 
         .targum-text {
             color: #004e5f;
             font-size: 0.94em;
+            margin: 0 4px;
         }
 
         .rashi-text,
@@ -322,6 +324,13 @@
         .gemara-text a:hover,
         .gemara-text a:focus-visible {
             text-decoration: underline;
+        }
+
+        .load-error {
+            padding: 40px 0;
+            text-align: center;
+            font-family: sans-serif;
+            font-size: 16px;
         }
 
         /* --- Footer --- */
@@ -433,6 +442,7 @@
                 language: 'שפת ממשק', gemara: 'מקורות בבבלי', rashi: 'רש״י', singleMikra: 'מקרא פעם אחת',
                 smartMarks: 'שווא־נע וקמץ קטן',
                 update: 'עדכן גרסה', updating: 'מעדכן...', updateFailed: 'העדכון נכשל',
+                loadFailed: 'הטעינה נכשלה, בדקו את החיבור לאינטרנט', retry: 'נסו שוב',
                 backTo: name => 'חזור ל' + name,
                 progressPending: 'נותר בפרשה: מחשב...',
                 progress: pct => `נותר בפרשה: כ-${pct}%`
@@ -442,12 +452,15 @@
                 language: 'Language', gemara: 'Talmud sources', rashi: 'Rashi', singleMikra: 'Mikra once',
                 smartMarks: 'Sheva-na & qamats qatan',
                 update: 'Update app', updating: 'Updating...', updateFailed: 'Update failed',
+                loadFailed: 'Loading failed, check your internet connection', retry: 'Try again',
                 backTo: name => 'Back to ' + name,
                 progressPending: 'Left in parasha: calculating...',
                 progress: pct => `Left in parasha: ~${pct}%`
             }
         };
         const STATE_KEY = 'shnayim_state_v1';
+        // Kept outside the weekly state, which is dropped after every Shabbat.
+        const FONT_SIZE_KEY = 'shnayim_font_size_v1';
         const CACHE_PREFIX = 'shnayim_cache_';
         // v4 rows are pre-cleaned, carry end-of-verse petuhah/setumah flags (mid-verse ones inline), ta'am tachton and optional Rashi (`ra`) / Gemara links (`gm`).
         const TEXT_CACHE_PREFIX = CACHE_PREFIX + 'v4_';
@@ -491,7 +504,7 @@
             expiration: null,
             aliyotRefs: [],
             currentAliyahIndex: 0,
-            fontSize: 24,
+            fontSize: Number(localStorage.getItem(FONT_SIZE_KEY)) || 24,
             bookmarkPosition: null,
             bookmarkAutoFocus: false,
             gemaraEnabled: localStorage.getItem(DISPLAY_OPTIONS.gemaraEnabled.key) === 'true',
@@ -521,13 +534,13 @@
         // Deliberately no in-memory copy: if localStorage rejects a write
         // (quota/private mode), the next get() misses and the aliyah refetches.
         const PersistentCache = {
-            get: (key) => {
+            get: (key, allowPartial = false) => {
                 if (Date.now() > (state.expiration || 0)) return null;
                 let data = null;
                 try { data = JSON.parse(localStorage.getItem(TEXT_CACHE_PREFIX + key)); } catch (e) { }
                 // Rows fetched while Rashi was off lack `ra`; likewise `gm` for Gemara.
-                return data && (!state.rashiEnabled || data[0]?.ra) &&
-                    (!state.gemaraEnabled || data[0]?.gm) ? data : null;
+                return data && (allowPartial || ((!state.rashiEnabled || data[0]?.ra) &&
+                    (!state.gemaraEnabled || data[0]?.gm))) ? data : null;
             },
             set: (key, data) => {
                 try { localStorage.setItem(TEXT_CACHE_PREFIX + key, JSON.stringify(data)); } catch (e) { }
@@ -540,11 +553,20 @@
             }
         };
 
+        function savePreference(key, value) {
+            try { localStorage.setItem(key, String(value)); } catch (e) { }
+        }
+
         function checkExpiration() {
             try {
                 const storedState = localStorage.getItem(STATE_KEY);
                 if (storedState) {
                     const data = JSON.parse(storedState);
+                    // Older versions kept the text size in the weekly state.
+                    if (data.fontSize && !localStorage.getItem(FONT_SIZE_KEY)) {
+                        state.fontSize = data.fontSize;
+                        savePreference(FONT_SIZE_KEY, state.fontSize);
+                    }
                     if (data.weeklyBoundaryVersion !== WEEKLY_BOUNDARY_VERSION || Date.now() >= data.expiration) {
                         localStorage.removeItem(STATE_KEY);
                         state.bookmarkPosition = null;
@@ -565,7 +587,6 @@
                 parshaTitle: state.parshaTitle,
                 aliyotRefs: state.aliyotRefs,
                 currentAliyahIndex: state.currentAliyahIndex,
-                fontSize: state.fontSize,
                 bookmarkPosition: state.bookmarkPosition,
                 bookmarkAutoFocus: state.bookmarkAutoFocus,
                 verseCounts: state.verseCounts,
@@ -627,12 +648,13 @@
             applyDisplayPreferences();
 
             const savedData = checkExpiration();
-            if (savedData) {
+            document.getElementById('main-div').style.fontSize = state.fontSize + "px";
+            // A state saved before the calendar loaded has no aliyot to show.
+            if (savedData?.aliyotRefs?.length) {
                 state.parshaTitle = savedData.parshaTitle;
                 state.expiration = savedData.expiration;
                 state.aliyotRefs = savedData.aliyotRefs;
                 state.currentAliyahIndex = savedData.currentAliyahIndex;
-                state.fontSize = savedData.fontSize || 24;
                 state.bookmarkPosition = savedData.bookmarkPosition || null;
                 state.bookmarkAutoFocus = savedData.bookmarkAutoFocus ??
                     (savedData.currentAliyahIndex === savedData.bookmarkPosition?.aliyahIndex);
@@ -641,10 +663,8 @@
                     state.bookmarkPosition.aliyahIndex >= 0 && state.bookmarkPosition.aliyahIndex < state.aliyotRefs.length) {
                     state.currentAliyahIndex = state.bookmarkPosition.aliyahIndex;
                 }
-                document.getElementById('main-div').style.fontSize = state.fontSize + "px";
                 loadAliyah(state.currentAliyahIndex);
             } else {
-                document.getElementById('main-div').style.fontSize = state.fontSize + "px";
                 await loadCalendar(new Date());
             }
 
@@ -668,7 +688,7 @@
 
             document.addEventListener('copy', (e) => {
                 const selection = window.getSelection();
-                if (!selection || selection.isCollapsed || !e.clipboardData || !selection.toString().includes('\u05C8')) return;
+                if (!selection || selection.isCollapsed || !e.clipboardData || !selection.toString().includes('\u05B0\u05C5')) return;
                 e.preventDefault();
                 e.clipboardData.setData('text/plain', stripShevaNaForCopy(selection.toString()));
             });
@@ -679,7 +699,10 @@
 
             window.addEventListener('scroll', scheduleReadingPositionUpdate, { passive: true });
             document.addEventListener('visibilitychange', () => {
-                if (!document.hidden) prefetchRemainingAliyot();
+                if (document.hidden) return;
+                // An installed app can stay open for weeks: move on to the new parasha.
+                if (state.expiration && Date.now() >= state.expiration) location.reload();
+                else prefetchRemainingAliyot();
             });
         });
 
@@ -755,7 +778,20 @@
                 state.readingPosition = null;
                 saveState();
                 loadAliyah(0);
-            } catch (err) { console.error(err); }
+            } catch (err) {
+                console.error(err);
+                showLoadError(() => loadCalendar(new Date()));
+            }
+        }
+
+        function showLoadError(retry) {
+            const container = document.getElementById('verses-container');
+            container.innerHTML = `<div class="load-error"><p data-i18n="loadFailed">${t('loadFailed')}</p>` +
+                `<button type="button" data-i18n="retry">${t('retry')}</button></div>`;
+            container.querySelector('button').addEventListener('click', () => {
+                container.innerHTML = '';
+                retry();
+            });
         }
 
         async function loadAliyah(index, anchorVerseIndex) {
@@ -770,13 +806,18 @@
 
             const cached = PersistentCache.get(ref);
             if (cached) recordVerseCount(ref, cached.length);
-            const request = cached || fetchAliyahData(ref);
+            // Don't leave the previous aliyah under the new title while this one downloads.
+            else if (anchorVerseIndex === undefined) document.getElementById('verses-container').innerHTML = '';
+            const request = cached || fetchAliyahData(ref).catch(err => { console.error(err); return null; });
             // Sent alongside the current aliyah so the whole parasha costs one round trip.
             prefetchRemainingAliyot();
             try {
-                const [data, marks] = await Promise.all([request, marksPromise]);
-                if (!data || sequence !== loadSequence) return;
-                renderAliyah(data, anchorVerseIndex, marks);
+                const [fetched, marks] = await Promise.all([request, marksPromise]);
+                if (sequence !== loadSequence) return;
+                // Offline right after turning on Rashi or Gemara: show the saved text without them.
+                const data = fetched || PersistentCache.get(ref, true);
+                if (data) renderAliyah(data, anchorVerseIndex, marks);
+                else showLoadError(() => loadAliyah(index));
             } catch (err) { console.error(err); }
         }
 
@@ -822,15 +863,15 @@
                 const [cJson, oJson, rJson, tJson, gemara] = await Promise.all([
                     getText(range, 'return_format=strip_only_footnotes'),
                     getText('Onkelos ' + range, 'return_format=text_only'),
-                    withRashi ? getText('Rashi on ' + range, 'return_format=strip_only_footnotes') : null,
+                    // Rashi and Gemara links are optional: a failure leaves out their row field (`ra`/`gm`),
+                    // so the cache gate refetches next load, and never blanks the aliyah.
+                    withRashi ? getText('Rashi on ' + range, 'return_format=strip_only_footnotes').catch(() => null) : null,
                     // Ranged requests return malformed text for this sparse version, so fetch the whole chapter.
                     withTachton ? getText(`${first.book} ${tachtonP}`, `version=${encodeURIComponent(TACHTON_VERSION)}&return_format=text_only`).catch(() => null) : null,
-                    // Gemara links are optional decoration: a failure degrades to no links (and no
-                    // `gm` field, so the cache gate refetches next load), never a blank aliyah.
                     withGemara ? getGemaraLinksForAliyah(range).catch(() => null) : null
                 ]);
-                if (!cJson || !oJson || cJson.error || oJson.error || (withRashi && (!rJson || rJson.error))) return refs.map(() => null);
-                const rows = processData(cJson, oJson, rJson, withTachton && { p: tachtonP, json: tJson }, gemara);
+                if (!cJson || !oJson || cJson.error || oJson.error) return refs.map(() => null);
+                const rows = processData(cJson, oJson, rJson?.error ? null : rJson, withTachton && { p: tachtonP, json: tJson }, gemara);
                 return refs.map((ref, i) => {
                     const r = ranges[i];
                     const data = refs.length === 1 ? rows : rows.filter(row =>
@@ -977,11 +1018,20 @@
             }).join('');
         }
 
-        // Clipboard payloads use plain shewa: U+05C8 is Unicode 18 and many
-        // fonts/apps cannot render it yet. U+05C7 passes through (older,
-        // widely supported, and it carries the kamatz-as-"o" distinction).
+        // U+05C8 is Unicode 18, and Chromium does not know yet that it is Hebrew:
+        // it shapes the mark apart from its letter and draws it beside it. Taamey D
+        // produces the same glyph from sheva + lower dot (U+05B0 U+05C5), which
+        // works everywhere. Before a meteg, CGJ keeps the shaper from moving the
+        // meteg in between the two.
+        function encodeShevaNa(text) {
+            return text.replace(/\u05C8(\u05BD?)/g, (_, meteg) => '\u05B0\u05C5' + (meteg && '\u034F' + meteg));
+        }
+
+        // Clipboard payloads use plain shewa, without the font's sheva-na
+        // sequence. U+05C7 passes through (widely supported, and it carries the
+        // kamatz-as-"o" distinction).
         function stripShevaNaForCopy(text) {
-            return text.replaceAll('\u05C8', '\u05B0');
+            return text.replace(/\u05B0\u05C5\u034F?/g, '\u05B0');
         }
 
         function processData(cJson, oJson, rJson, tachton, gemara) {
@@ -1039,7 +1089,7 @@
                 const bCls = state.bookmarkPosition?.aliyahIndex === aliyahIndex &&
                     state.bookmarkPosition?.verseIndex === i ? 'bookmark-active' : '';
                 const verseKey = `${row.p}:${row.n}`;
-                const displayH = marks ? applySmartMarks(row.h, marks.sheva?.[verseKey], marks.kamatzDemote?.[verseKey]) : row.h;
+                const displayH = marks ? encodeShevaNa(applySmartMarks(row.h, marks.sheva?.[verseKey], marks.kamatzDemote?.[verseKey])) : row.h;
                 htmlChunks.push(`<span class="verse-sequence">` +
                     `<span class="possuk-number ${bCls}" data-aliyah-index="${aliyahIndex}" data-verse-index="${i}">${getHNum(row.n)}</span>` +
                     `<span class="hebrew-text">${displayH}</span> ` +
@@ -1135,7 +1185,7 @@
         window.toggleDisplayOption = (option, e) => {
             e?.stopPropagation();
             state[option] = !state[option];
-            localStorage.setItem(DISPLAY_OPTIONS[option].key, String(state[option]));
+            savePreference(DISPLAY_OPTIONS[option].key, state[option]);
             applyDisplayPreferences();
             closeSettingsMenu();
             if (!state.aliyotRefs.length) return;
@@ -1159,7 +1209,7 @@
             e?.stopPropagation();
             if (lang === state.uiLang) return;
             state.uiLang = lang;
-            localStorage.setItem(UI_LANG_KEY, lang);
+            savePreference(UI_LANG_KEY, lang);
             applyUiLanguage();
             if (!state.aliyotRefs.length) return;
             // Link labels are baked into the rendered aliyah.
@@ -1226,6 +1276,7 @@
 
         window.changeAliyah = (dir, e) => {
             if (e && e.currentTarget) e.currentTarget.blur();
+            if (!state.aliyotRefs.length) return;
             let next = (state.currentAliyahIndex + dir + state.aliyotRefs.length) % state.aliyotRefs.length;
             state.bookmarkAutoFocus = false;
             loadAliyah(next);
@@ -1234,7 +1285,7 @@
         window.adjustFont = (d) => {
             state.fontSize = Math.max(16, Math.min(45, state.fontSize + d));
             document.getElementById('main-div').style.fontSize = state.fontSize + "px";
-            saveState();
+            savePreference(FONT_SIZE_KEY, state.fontSize);
         };
     </script>
 </body>
