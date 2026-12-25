@@ -1,5 +1,5 @@
 // Bump the version whenever a precached asset changes; activate deletes this app's older caches.
-const CACHE_NAME_STATIC = 'shnayim-static-v26';
+const CACHE_NAME_STATIC = 'shnayim-static-v27';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',

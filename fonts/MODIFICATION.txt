@@ -2,8 +2,8 @@ Modification of Taamey D 1.2 for Shnayim Mikra (2026)
 ======================================================
 
 Derivative font: TaameyD-Shnayim.woff2 ("Taamey D Shnayim")
-  size:      22,668 bytes
-  SHA-256:   447816de21416fe7e23e57fbf75cc3b15eed144faa38259fa54f4f3d35c39743
+  size:      22,624 bytes
+  SHA-256:   01edd4ba2be264d20068ac3fcaa81828ef632e2e7255246e63ed79de0a700b25
 
 Input (unmodified, kept in this directory): Taamey_D.woff2
   size:      22,484 bytes
@@ -12,7 +12,8 @@ Input (unmodified, kept in this directory): Taamey_D.woff2
 
 Build: python3 tools/build-bold-mudgash.py
   requires fonttools==4.69.1 and brotli==1.2.1; aborts if the input
-  SHA-256 does not match the value above.
+  SHA-256 does not match the value above. The upstream modification
+  timestamp is kept, so a rebuild reproduces the derivative byte for byte.
 
 Changes from the unmodified font (and nothing else):
   - U+05C8 shevana: the two solid rectangles are replaced by two round
@@ -22,8 +23,13 @@ Changes from the unmodified font (and nothing else):
     slightly wider bar, a longer tail and a larger tip; bbox grows from
     296x456 to 340x564. The composite glyphs built on it follow. Regular
     qamats U+05B8 is unchanged.
-  - hmtx left side bearings of the two affected glyphs follow the new
-    xMin; advances are unchanged.
+  - U+059A yetiv: upstream uses the same outline as mahapakh U+05A4; it is
+    replaced by a thin hollow triangle lying on its side, as printed in a
+    tikkun. Left edge and top are unchanged; it is shorter and wider, growing
+    to the right (bbox 276x416 becomes 432x276). Anchors and advance are
+    unchanged, as is mahapakh.
+  - hmtx left side bearings of the redrawn glyphs follow the new xMin;
+    advances are unchanged.
   - Family renamed to "Taamey D Shnayim" (upstream name is reserved);
     name-table version/unique-ID records updated accordingly.
   - All other glyphs (including plain sheva U+05B0 and dagesh U+05BC),

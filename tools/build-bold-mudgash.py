@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """Build fonts/TaameyD-Shnayim.woff2 from fonts/Taamey_D.woff2 (Taamey D 1.2).
 
-Modification: sheva na and qamats qatan are redrawn, at their own codepoints.
+Modification: sheva na, qamats qatan and yetiv are redrawn, at their own
+codepoints.
 - U+05C8 shevana, two solid rectangles upstream, becomes a sheva with two
   larger round dots. It fills the same box as upstream, so its clearance from
   neighbouring marks is unchanged.
 - U+05C7 qamatsqatan (the kamatz pronounced "o") keeps its shape, with a
   slightly wider bar, a longer tail and a larger tip.
+- U+059A yetiv, the same outline as mahapakh upstream, becomes a thin hollow
+  triangle lying on its side, as printed in a tikkun: blunt tip on the left,
+  upright back on the right. Its left edge and top are where upstream had
+  them, so vowels keep their clearance. Mahapakh U+05A4 is untouched.
 Advances and all GPOS anchors are untouched, so mark attachment to base
 letters is unchanged. Ordinary sheva U+05B0 and qamats U+05B8 are untouched.
 
@@ -39,12 +44,19 @@ QAMATS_TO_Y = (-184, -282, -512, -748)
 QAMATS_BAR_SX = 1.15
 QAMATS_TAIL_SX = 1.2
 QAMATS_TIP_SX = 1.4
+
+# Outline (clockwise) and counter (counter-clockwise). Wider than the upstream
+# yetiv box, growing to the right, away from the vowel under the same letter.
+YETIV_CONTOURS = (
+    ((294, -447), (-138, -347), (-138, -271), (294, -171)),
+    ((-8, -309), (228, -364), (228, -254)),
+)
 STOCK_SHA256 = "34e415bd2a28d4d0d407aa2138a43a1a87d9519a6df39933ec05976051032b2c"
 NEW_FAMILY = "Taamey D Shnayim"
 NEW_PS_NAME = "TaameyD-Shnayim"
 MOD_NOTICE = (
-    " Modified for Shnayim Mikra (2026): U+05C8 shevana and U+05C7 "
-    "qamatsqatan redrawn; see tools/build-bold-mudgash.py."
+    " Modified for Shnayim Mikra (2026): U+05C8 shevana, U+05C7 "
+    "qamatsqatan and U+059A yetiv redrawn; see tools/build-bold-mudgash.py."
 )
 
 
@@ -86,6 +98,16 @@ def qamatsqatan_glyph(font):
     return pen.glyph()
 
 
+def yetiv_glyph():
+    pen = TTGlyphPen(None)
+    for start, *points in YETIV_CONTOURS:
+        pen.moveTo(start)
+        for point in points:
+            pen.lineTo(point)
+        pen.closePath()
+    return pen.glyph()
+
+
 def rename_family(font):
     name_table = font["name"]
     for record in list(name_table.names):
@@ -113,14 +135,21 @@ def main():
     if digest != STOCK_SHA256:
         raise SystemExit(f"unexpected input font SHA-256 {digest} (expected {STOCK_SHA256})")
 
-    font = TTFont(src)
+    # Keep the upstream timestamp, so a rebuild is byte-for-byte reproducible.
+    font = TTFont(src, recalcTimestamp=False)
     font.flavor = "woff2"
     cmap = font.getBestCmap()
     glyf = font["glyf"]
     assert cmap[0x05C8] == "shevana" and cmap[0x05C7] == "qamatsqatan"
+    assert cmap[0x059A] == "yetiv"
 
     hmtx = font["hmtx"]
-    for name, glyph in [("shevana", shevana_glyph()), ("qamatsqatan", qamatsqatan_glyph(font))]:
+    redrawn = [
+        ("shevana", shevana_glyph()),
+        ("qamatsqatan", qamatsqatan_glyph(font)),
+        ("yetiv", yetiv_glyph()),
+    ]
+    for name, glyph in redrawn:
         glyf[name] = glyph
         glyph.recalcBounds(glyf)
         advance, _lsb = hmtx[name]

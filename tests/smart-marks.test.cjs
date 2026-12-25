@@ -201,7 +201,7 @@ test('pronunciation assets are available on a fresh service-worker install offli
 
 test('service worker is cache-first, fills misses, and bypasses the Sefaria API', async () => {
     const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-    assert.match(sw, /shnayim-static-v26/);
+    assert.match(sw, /shnayim-static-v27/);
     const handlers = {};
     const cached = { tag: 'cached' };
     const network = { ok: true, tag: 'network', clone() { return network; } };
@@ -240,7 +240,7 @@ test('activating a new version leaves caches of other apps on the origin alone',
     vm.runInNewContext(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), {
         self: { addEventListener(type, cb) { handlers[type] = cb; }, clients: { claim() {} } },
         caches: {
-            async keys() { return ['shnayim-static-v3', 'shnayim-static-v26', 'other-app-v1']; },
+            async keys() { return ['shnayim-static-v3', 'shnayim-static-v27', 'other-app-v1']; },
             async delete(key) { deleted.push(key); }
         }
     });
