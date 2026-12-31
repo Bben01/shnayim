@@ -29,8 +29,9 @@ is shipped in the app).
 `34e415bd2a28d4d0d407aa2138a43a1a87d9519a6df39933ec05976051032b2c`), itself
 derived from Taamey Frank CLM by Yoram Gnat, with marking logic by Ben
 Denckla. The derivative only redraws sheva na U+05C8 (a sheva with larger
-round dots) and qamats qatan U+05C7 (the kamatz pronounced "o"; slightly wider
-bar, longer tail, larger tip); see
+round dots), qamats qatan U+05C7 (the kamatz pronounced "o"; slightly wider
+bar, longer tail, larger tip), the qamats part of hataf qamats U+05B3 (same
+shape) and yetiv U+059A (a hollow triangle); see
 `fonts/MODIFICATION.txt` and the build script `tools/build-bold-mudgash.py`.
 It is licensed under GPL-2.0 with the font-embedding exception; see
 `fonts/FONT-NOTICE.txt` and `fonts/GPL-2.0.txt`. Corresponding sources are

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Build fonts/TaameyD-Shnayim.woff2 from fonts/Taamey_D.woff2 (Taamey D 1.2).
 
-Modification: sheva na, qamats qatan and yetiv are redrawn, at their own
-codepoints.
+Modification: sheva na, qamats qatan, hataf qamats and yetiv are redrawn, at
+their own codepoints.
 - U+05C8 shevana, two solid rectangles upstream, becomes a sheva with two
   larger round dots. It fills the same box as upstream, so its clearance from
   neighbouring marks is unchanged.
 - U+05C7 qamatsqatan (the kamatz pronounced "o") keeps its shape, with a
   slightly wider bar, a longer tail and a larger tip.
+- U+05B3 xatafqamats (also pronounced "o"), and its ligature with meteg, use
+  that same redrawn qamats. Their sheva and meteg are untouched.
 - U+059A yetiv, the same outline as mahapakh upstream, becomes a thin hollow
   triangle lying on its side, as printed in a tikkun: blunt tip on the left,
   upright back on the right. Its left edge and top are where upstream had
@@ -45,6 +47,11 @@ QAMATS_BAR_SX = 1.15
 QAMATS_TAIL_SX = 1.2
 QAMATS_TIP_SX = 1.4
 
+# Hataf qamats glyphs, whose qamats component becomes the redrawn qamatsqatan.
+# The upstream qamatsqatan sits 10 units higher than qamats; DY levels the bars.
+HATAF_QAMATS_GLYPHS = ("xatafqamats", "xatafqamats_meteg")
+HATAF_QAMATS_DY = -10
+
 # Outline (clockwise) and counter (counter-clockwise). Wider than the upstream
 # yetiv box, growing to the right, away from the vowel under the same letter.
 YETIV_CONTOURS = (
@@ -56,7 +63,7 @@ NEW_FAMILY = "Taamey D Shnayim"
 NEW_PS_NAME = "TaameyD-Shnayim"
 MOD_NOTICE = (
     " Modified for Shnayim Mikra (2026): U+05C8 shevana, U+05C7 "
-    "qamatsqatan and U+059A yetiv redrawn; see tools/build-bold-mudgash.py."
+    "qamatsqatan, U+05B3 xatafqamats and U+059A yetiv redrawn; see tools/build-bold-mudgash.py."
 )
 
 
@@ -96,6 +103,15 @@ def qamatsqatan_glyph(font):
     for op, args in recorded.value:
         getattr(pen, op)(*[reshape_qamats(*point) for point in args])
     return pen.glyph()
+
+
+def hataf_qamats_glyph(font, name):
+    """Swaps the qamats component only; the sheva (and meteg) stay in place."""
+    glyph = font["glyf"][name]
+    (qamats,) = [c for c in glyph.components if c.glyphName == "qamats"]
+    qamats.glyphName = "qamatsqatan"
+    qamats.y += HATAF_QAMATS_DY
+    return glyph
 
 
 def yetiv_glyph():
@@ -141,13 +157,14 @@ def main():
     cmap = font.getBestCmap()
     glyf = font["glyf"]
     assert cmap[0x05C8] == "shevana" and cmap[0x05C7] == "qamatsqatan"
-    assert cmap[0x059A] == "yetiv"
+    assert cmap[0x059A] == "yetiv" and cmap[0x05B3] == "xatafqamats"
 
     hmtx = font["hmtx"]
     redrawn = [
         ("shevana", shevana_glyph()),
         ("qamatsqatan", qamatsqatan_glyph(font)),
         ("yetiv", yetiv_glyph()),
+        *((name, hataf_qamats_glyph(font, name)) for name in HATAF_QAMATS_GLYPHS),
     ]
     for name, glyph in redrawn:
         glyf[name] = glyph

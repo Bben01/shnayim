@@ -30,7 +30,8 @@ MODIFICATION (Shnayim Mikra, 2026)
     The derivative font "Taamey D Shnayim" (fonts/TaameyD-Shnayim.woff2)
     was built from the unmodified Taamey_D.woff2 above by
     tools/build-bold-mudgash.py: only U+05C8 shevana (now a sheva with larger
-    round dots) and U+05C7 qamatsqatan (slightly wider bar, longer tail,
-    larger tip) were redrawn; all other glyph outlines, anchors
+    round dots), U+05C7 qamatsqatan (slightly wider bar, longer tail,
+    larger tip), the qamats part of U+05B3 xatafqamats (same shape) and
+    U+059A yetiv (hollow triangle) were redrawn; all other glyph outlines, anchors
     and layout tables are unchanged. See fonts/MODIFICATION.txt. The
     embedding exception above is retained for this modified version.

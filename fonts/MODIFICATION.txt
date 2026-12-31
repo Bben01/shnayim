@@ -2,8 +2,8 @@ Modification of Taamey D 1.2 for Shnayim Mikra (2026)
 ======================================================
 
 Derivative font: TaameyD-Shnayim.woff2 ("Taamey D Shnayim")
-  size:      22,624 bytes
-  SHA-256:   01edd4ba2be264d20068ac3fcaa81828ef632e2e7255246e63ed79de0a700b25
+  size:      22,692 bytes
+  SHA-256:   0389732a12d0a0e89e84c8db3ec66dfbaebff63a2e5fbc6780f12213abcb8e91
 
 Input (unmodified, kept in this directory): Taamey_D.woff2
   size:      22,484 bytes
@@ -23,6 +23,10 @@ Changes from the unmodified font (and nothing else):
     slightly wider bar, a longer tail and a larger tip; bbox grows from
     296x456 to 340x564. The composite glyphs built on it follow. Regular
     qamats U+05B8 is unchanged.
+  - U+05B3 xatafqamats (hataf qamats) and its ligature with meteg,
+    xatafqamats_meteg: the qamats component is replaced by the redrawn
+    qamatsqatan, lowered 10 units so the bar top stays where it was. The
+    sheva and meteg components are unchanged.
   - U+059A yetiv: upstream uses the same outline as mahapakh U+05A4; it is
     replaced by a thin hollow triangle lying on its side, as printed in a
     tikkun. Left edge and top are unchanged; it is shorter and wider, growing
